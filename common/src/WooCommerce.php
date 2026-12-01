@@ -6,6 +6,7 @@ use ReflectionMethod;
 use RuntimeException;
 use WC_Customer;
 use WC_Order;
+use WC_Product;
 use WC_Product_Factory;
 use WP_Comment_Query;
 use WC_Comments;
@@ -348,39 +349,49 @@ class WooCommerce {
         $pf = new WC_Product_Factory();
         $products = [];
         foreach ($order_arr['line_items'] as $line_item) {
-            $product_id = $line_item['product_id'];
-            if (!empty($line_item['variation_id'])) {
-                $product_id = $line_item['variation_id'];
-            }
-
-            if (
-                $lang
-                && has_filter('wpml_object_id')
-                && ($order_product_id = apply_filters('wpml_object_id', $product_id, 'post', true, $lang))
-            ) {
-                $product_id = $order_product_id;
-            }
-
+            $product_id = $this->getOrderLanguageProductId($line_item['product_id'], $lang);
             $product = $pf->get_product($product_id);
             if (!$product) {
                 continue;
             }
-            $gtin_handler = new GtinHandler();
-            $gtin_handler->setGtinMetaKey($this->getGtinMetaKey());
-            $gtin_handler->setProduct($product);
-            $products[] = [
-                'id' => $product_id,
-                'name' => $product->get_name(),
-                'url' => get_permalink($product_id),
-                'image_url' => $this->getProductImage($product->get_image_id()),
-                'sku' => $product->get_sku(),
-                'gtin' => $gtin_handler->getGtin(
-                    $this->plugin->getOption('custom_gtin') ?: null,
-                ),
-                'reviews_allowed' => $product->get_reviews_allowed(),
-            ];
+            $product_data = $this->getProductFields($product_id, $product);
+            $product_data['reviews_allowed'] = $product->get_reviews_allowed();
+            if (!empty($line_item['variation_id'])) {
+                $variation_id = $this->getOrderLanguageProductId($line_item['variation_id'], $lang);
+                if ($variation = $pf->get_product($variation_id)) {
+                    $product_data['variant'] = $this->getProductFields($variation_id, $variation);
+                }
+            }
+            $products[] = $product_data;
         }
         return $products;
+    }
+
+    private function getOrderLanguageProductId($product_id, $lang) {
+        if (
+            $lang
+            && has_filter('wpml_object_id')
+            && ($order_product_id = apply_filters('wpml_object_id', $product_id, 'post', true, $lang))
+        ) {
+            return $order_product_id;
+        }
+        return $product_id;
+    }
+
+    private function getProductFields($product_id, WC_Product $product): array {
+        $gtin_handler = new GtinHandler();
+        $gtin_handler->setGtinMetaKey($this->getGtinMetaKey());
+        $gtin_handler->setProduct($product);
+        return [
+            'id' => $product_id,
+            'name' => $product->get_name(),
+            'url' => get_permalink($product_id),
+            'image_url' => $this->getProductImage($product->get_image_id()),
+            'sku' => $product->get_sku(),
+            'gtin' => $gtin_handler->getGtin(
+                $this->plugin->getOption('custom_gtin') ?: null,
+            ),
+        ];
     }
 
     public function manualReviewSync() {
