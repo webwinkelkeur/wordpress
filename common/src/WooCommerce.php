@@ -349,15 +349,21 @@ class WooCommerce {
         $pf = new WC_Product_Factory();
         $products = [];
         foreach ($order_arr['line_items'] as $line_item) {
-            $product_id = $this->getOrderLanguageProductId($line_item['product_id'], $lang);
+            $product_id = $line_item['product_id'];
+            $variation_id = !empty($line_item['variation_id']) ? $line_item['variation_id'] : null;
+            if ($variation_id && $this->plugin->getOption('separate_variations')) {
+                $product_id = $variation_id;
+                $variation_id = null;
+            }
+            $product_id = $this->getOrderLanguageProductId($product_id, $lang);
             $product = $pf->get_product($product_id);
             if (!$product) {
                 continue;
             }
             $product_data = $this->getProductFields($product_id, $product);
             $product_data['reviews_allowed'] = $product->get_reviews_allowed();
-            if (!empty($line_item['variation_id'])) {
-                $variation_id = $this->getOrderLanguageProductId($line_item['variation_id'], $lang);
+            if ($variation_id) {
+                $variation_id = $this->getOrderLanguageProductId($variation_id, $lang);
                 if ($variation = $pf->get_product($variation_id)) {
                     $product_data['variant'] = $this->getProductFields($variation_id, $variation);
                 }

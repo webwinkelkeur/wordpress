@@ -59,6 +59,7 @@ class Admin {
             'limit_order_data' => 'boolval',
             'product_reviews' => 'boolval',
             'product_reviews_multisite' => 'boolval',
+            'separate_variations' => 'boolval',
             'javascript' => 'boolval',
             'order_statuses' => function ($value) {
                 return array_map('strval', is_array($value) ? $value : []);

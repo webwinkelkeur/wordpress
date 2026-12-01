@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: webwinkelkeur 1.0\n"
 "Report-Msgid-Bugs-To: info@kiboit.com\n"
-"POT-Creation-Date: 2026-08-21 11:43+0300\n"
+"POT-Creation-Date: 2026-12-01 11:11+0200\n"
 "PO-Revision-Date: 2017-05-30 15:45+0200\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -18,36 +18,41 @@ msgstr ""
 "X-Generator: Poedit 1.8.12\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#. common/src/Admin.php:29
-#: common/src/Admin.php:29
+#. common/src/Admin.php:31
+#: common/src/Admin.php:31
 msgid "Settings"
 msgstr ""
 
-#. common/src/Admin.php:41
-#: common/src/Admin.php:41
+#. common/src/Admin.php:43
+#: common/src/Admin.php:43
 msgid "Your shop ID is required."
 msgstr "Su ID de tienda es obligatorio."
 
-#. common/src/Admin.php:44
-#: common/src/Admin.php:44
+#. common/src/Admin.php:46
+#: common/src/Admin.php:46
 msgid "Your shop ID can only contain digits."
 msgstr "Su ID de tienda solo puede contener números."
 
-#. common/src/Admin.php:50
-#: common/src/Admin.php:50
+#. common/src/Admin.php:52
+#: common/src/Admin.php:52
 msgid "This is not a valid API key."
 msgstr "Esta no es una clave API válida."
 
-#. common/src/Admin.php:88
-#: common/src/Admin.php:88
+#. common/src/Admin.php:91
+#: common/src/Admin.php:91
 msgid "To send invitations, your API key is required."
 msgstr "Para enviar invitaciones es obligatoria su clave API."
 
-#. common/src/Admin.php:149
-#: common/src/Admin.php:149
+#. common/src/Admin.php:152
+#: common/src/Admin.php:152
 #, php-format
 msgid "An error occurred while requesting the %s invitation:"
 msgstr "Ha habido un error al enviar la invitación de %s."
+
+#. common/src/BasePlugin.php:189
+#: common/src/BasePlugin.php:189
+msgid "You are not allowed to perform this action."
+msgstr "No tiene permiso para realizar esta acción."
 
 #. common/src/PhpCompatibilityCheck.php:13
 #: common/src/PhpCompatibilityCheck.php:13
@@ -59,8 +64,8 @@ msgstr ""
 "El complemento %s no es compatible con PHP %s. Actualiza a PHP 7.4.0 o "
 "superior."
 
-#. common/src/WooCommerce.php:57
-#: common/src/WooCommerce.php:57
+#. common/src/WooCommerce.php:59
+#: common/src/WooCommerce.php:59
 msgid ""
 "Automatic product review sync did not run in the last 24 hours. Make sure "
 "that you have cron jobs configured, or sync manually."
@@ -69,37 +74,37 @@ msgstr ""
 "las últimas 24 horas.Asegúrate de tener configurados los trabajos cron o "
 "sincronícelos manualmente."
 
-#. common/src/WooCommerce.php:199
-#: common/src/WooCommerce.php:199
+#. common/src/WooCommerce.php:204
+#: common/src/WooCommerce.php:204
 msgid "Invite was not send as customer did not consent."
 msgstr "La invitación no se envió porque el cliente no dio su consentimiento."
 
-#. common/src/WooCommerce.php:207
-#: common/src/WooCommerce.php:207
+#. common/src/WooCommerce.php:212
+#: common/src/WooCommerce.php:212
 #, fuzzy, php-format
 msgid "The %s invitation could not be sent. %s"
 msgstr "La invitación de %s no ha podido ser enviada."
 
-#. common/src/WooCommerce.php:221
-#: common/src/WooCommerce.php:221
+#. common/src/WooCommerce.php:226
+#: common/src/WooCommerce.php:226
 #, php-format
 msgid "The %s invitation could not be sent."
 msgstr "La invitación de %s no ha podido ser enviada."
 
-#. common/src/WooCommerce.php:231
-#: common/src/WooCommerce.php:231
+#. common/src/WooCommerce.php:236
+#: common/src/WooCommerce.php:236
 #, php-format
 msgid "An invitation was sent to %s dashboard."
 msgstr "Se envió una invitación al panel de control de %s."
 
-#. common/src/WooCommerce.php:256
-#: common/src/WooCommerce.php:256
+#. common/src/WooCommerce.php:261
+#: common/src/WooCommerce.php:261
 #, php-format
 msgid "Add the %s for this product"
 msgstr "Añade el %s para este producto"
 
-#. common/src/WooCommerce.php:706
-#: common/src/WooCommerce.php:706
+#. common/src/WooCommerce.php:796
+#: common/src/WooCommerce.php:796
 msgid "Not registered."
 msgstr "No registrado."
 
@@ -267,43 +272,56 @@ msgstr ""
 "Habilita la sincronización de reseñas de productos con la configuración de "
 "varios sitios.El producto coincidirá por ID y SKU."
 
-#. common/templates/options.php:170
-#: common/templates/options.php:170
+#. common/templates/options.php:169
+#: common/templates/options.php:169
+msgid "Treat each variation as a separate product"
+msgstr "Tratar cada variación como un producto independiente"
+
+#. common/templates/options.php:173
+#: common/templates/options.php:173
+msgid ""
+"Each ordered variation gets its own review request and its own reviews. Use "
+"this when variations are different products, such as flavours or brands. "
+"When this is off, a review counts for all variations of a product."
+msgstr "Cada variación pedida recibe su propia solicitud de reseña y sus propias reseñas. Utilice esta opción cuando las variaciones sean productos distintos, como sabores o marcas. Si está desactivada, una reseña cuenta para todas las variaciones de un producto."
+
+#. common/templates/options.php:183
+#: common/templates/options.php:183
 msgid "Sync manually"
 msgstr "Sincronizar manualmente"
 
-#. common/templates/options.php:175
-#: common/templates/options.php:175
+#. common/templates/options.php:188
+#: common/templates/options.php:188
 msgid "Sync all reviews manually"
 msgstr "Sincronizar todas las reseñas manualmente"
 
-#. common/templates/options.php:179
-#: common/templates/options.php:179
+#. common/templates/options.php:192
+#: common/templates/options.php:192
 msgid "Last sync"
 msgstr "Última sincronización"
 
-#. common/templates/options.php:181
-#: common/templates/options.php:181
+#. common/templates/options.php:194
+#: common/templates/options.php:194
 msgid "Next sync"
 msgstr "Próxima sincronización"
 
-#. common/templates/options.php:193
-#: common/templates/options.php:193
+#. common/templates/options.php:206
+#: common/templates/options.php:206
 msgid "Automatic detection"
 msgstr "Detección automática"
 
-#. common/templates/options.php:196
-#: common/templates/options.php:196
+#. common/templates/options.php:209
+#: common/templates/options.php:209
 msgid "Suggested keys"
 msgstr "Claves sugeridas"
 
-#. common/templates/options.php:198
-#: common/templates/options.php:198
+#. common/templates/options.php:211
+#: common/templates/options.php:211
 msgid "Other keys"
 msgstr "Otra clave"
 
-#. common/templates/options.php:205
-#: common/templates/options.php:205
+#. common/templates/options.php:218
+#: common/templates/options.php:218
 msgid ""
 "Tell this plugin where to find the product <strong>GTIN</strong> by "
 "selecting a custom key. For example: if you use a field called "
@@ -321,18 +339,18 @@ msgstr ""
 "un complemento compatible, este cuadro está configurado en <strong>Detección "
 "automática</strong>, aún puedes elegir seleccionar otra  llave."
 
-#. common/templates/options.php:211
-#: common/templates/options.php:211
+#. common/templates/options.php:224
+#: common/templates/options.php:224
 msgid "Add rich snippet"
 msgstr "Estrellas Rich Snippet"
 
-#. common/templates/options.php:215
-#: common/templates/options.php:215
+#. common/templates/options.php:228
+#: common/templates/options.php:228
 msgid "Yes, add a rich snippet to the footer of my website."
 msgstr "Sí, añade un Rich Snippet al footer."
 
-#. common/templates/options.php:218
-#: common/templates/options.php:218
+#. common/templates/options.php:231
+#: common/templates/options.php:231
 msgid ""
 "This allows Google to show your rating in the search results. Use at your "
 "own risk."
@@ -340,13 +358,13 @@ msgstr ""
 "Así Google podrá mostrar tu puntuación en los resultados de búsqueda. Uso "
 "bajo su propia responsabilidad."
 
-#. common/templates/options.php:219
-#: common/templates/options.php:219
+#. common/templates/options.php:232
+#: common/templates/options.php:232
 msgid "More information."
 msgstr "Más información."
 
-#. common/templates/options.php:265
-#: common/templates/options.php:265
+#. common/templates/options.php:279
+#: common/templates/options.php:279
 msgid "Syncing product reviews..."
 msgstr "Sincronizando reseñas de productos..."
 
@@ -359,6 +377,3 @@ msgstr "Nuevo: Reseñas de productos WebwinkelKeur para WooCommerce"
 #: webwinkelkeur/src/Plugin.php:29
 msgid "Read more"
 msgstr "Leer más"
-
-#~ msgid "You are not allowed to perform this action."
-#~ msgstr "No tiene permiso para realizar esta acción."

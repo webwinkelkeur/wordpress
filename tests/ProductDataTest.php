@@ -48,6 +48,20 @@ class ProductDataTest extends TestCase {
         $this->assertSame([$xl_id, $xxl_id], array_column(array_column($products, 'variant'), 'id'));
     }
 
+    public function test_separate_variations_setting_sends_variation_as_product(): void {
+        update_option(self::plugin()->getOptionName('separate_variations'), true);
+        $parent_id = self::createVariableProduct();
+        $variation_id = self::createVariation($parent_id, 'XL', 'SHIRT-XL');
+
+        $products = self::productData(self::orderWith($variation_id));
+
+        $this->assertCount(1, $products);
+        $this->assertSame($variation_id, $products[0]['id']);
+        $this->assertSame('Shirt - XL', $products[0]['name']);
+        $this->assertSame('SHIRT-XL', $products[0]['sku']);
+        $this->assertArrayNotHasKey('variant', $products[0]);
+    }
+
     private static function createVariableProduct(): int {
         $attribute = new WC_Product_Attribute();
         $attribute->set_name('Size');
