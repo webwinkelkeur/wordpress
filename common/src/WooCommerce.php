@@ -360,7 +360,7 @@ class WooCommerce {
             if (!$product) {
                 continue;
             }
-            $product_data = $this->getProductFields($product_id, $product);
+            $product_data = $this->getProductFields($product_id, $product, (bool) $variation_id);
             $product_data['reviews_allowed'] = $product->get_reviews_allowed();
             if ($variation_id) {
                 $variation_id = $this->getOrderLanguageProductId($variation_id, $lang);
@@ -384,19 +384,28 @@ class WooCommerce {
         return $product_id;
     }
 
-    private function getProductFields($product_id, WC_Product $product): array {
+    private function getProductFields($product_id, WC_Product $product, bool $is_grouped_parent = false): array {
         $gtin_handler = new GtinHandler();
         $gtin_handler->setGtinMetaKey($this->getGtinMetaKey());
         $gtin_handler->setProduct($product);
+        $custom_gtin = $this->plugin->getOption('custom_gtin') ?: null;
+        $gtin = $gtin_handler->getGtin($custom_gtin);
+        if (
+            $is_grouped_parent
+            && $custom_gtin !== null
+            && strpos($custom_gtin, GtinHandler::ATTRIBUTE_PREFIX) === 0
+            && !$this->isValidGtin((string) $gtin)
+        ) {
+            // WooCommerce can return all variation attribute values as one string on the parent.
+            $gtin = null;
+        }
         return [
             'id' => $product_id,
             'name' => $product->get_name(),
             'url' => get_permalink($product_id),
             'image_url' => $this->getProductImage($product->get_image_id()),
             'sku' => $product->get_sku(),
-            'gtin' => $gtin_handler->getGtin(
-                $this->plugin->getOption('custom_gtin') ?: null,
-            ),
+            'gtin' => $gtin,
         ];
     }
 

@@ -62,6 +62,42 @@ class ProductDataTest extends TestCase {
         $this->assertArrayNotHasKey('variant', $products[0]);
     }
 
+    public function parentGtinAttributeProvider(): array {
+        return [
+            'one GTIN' => [['8712345678906'], '8712345678906'],
+            'multiple GTINs' => [['8712345678906', '8712345678913'], null],
+        ];
+    }
+
+    /** @dataProvider parentGtinAttributeProvider */
+    public function test_grouped_parent_only_sends_a_single_attribute_gtin(array $gtins, ?string $expected): void {
+        $attribute = new WC_Product_Attribute();
+        $attribute->set_name('GTIN');
+        $attribute->set_options($gtins);
+        $attribute->set_variation(true);
+        $parent = new WC_Product_Variable();
+        $parent->set_name('Shirt');
+        $parent->set_attributes([$attribute]);
+        $parent_id = $parent->save();
+
+        $variation = new WC_Product_Variation();
+        $variation->set_parent_id($parent_id);
+        $variation->set_attributes(['gtin' => '8712345678906']);
+        $variation->set_regular_price('10');
+        $variation_id = $variation->save();
+        update_option(self::plugin()->getOptionName('custom_gtin'), 'custom_attributeGTIN');
+        $order = self::orderWith($variation_id);
+
+        $products = self::productData($order);
+        $this->assertSame($expected, $products[0]['gtin']);
+        $this->assertSame('8712345678906', $products[0]['variant']['gtin']);
+
+        update_option(self::plugin()->getOptionName('separate_variations'), true);
+        $products = self::productData($order);
+        $this->assertSame($variation_id, $products[0]['id']);
+        $this->assertSame('8712345678906', $products[0]['gtin']);
+    }
+
     private static function createVariableProduct(): int {
         $attribute = new WC_Product_Attribute();
         $attribute->set_name('Size');
