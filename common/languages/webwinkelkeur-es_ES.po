@@ -280,10 +280,16 @@ msgstr "Tratar cada variación como un producto independiente"
 #. common/templates/options.php:173
 #: common/templates/options.php:173
 msgid ""
-"Each ordered variation gets its own review request and its own reviews. Use "
-"this when variations are different products, such as flavours or brands. "
-"When this is off, a review counts for all variations of a product."
-msgstr "Cada variación pedida recibe su propia solicitud de reseña y sus propias reseñas. Utilice esta opción cuando las variaciones sean productos distintos, como sabores o marcas. Si está desactivada, una reseña cuenta para todas las variaciones de un producto."
+"When enabled, each ordered variation gets its own review request and reviews "
+"in the dashboard. Use this when variations are different products, such as "
+"flavours or brands. When disabled, the dashboard groups reviews by parent "
+"product. Reviews synced to WooCommerce always appear on the parent product."
+msgstr ""
+"Cuando esta opción está activada, cada variación pedida recibe su propia "
+"solicitud de reseña y sus propias reseñas en el panel. Utilice esta opción "
+"cuando las variaciones sean productos distintos, como sabores o marcas. Si "
+"está desactivada, el panel agrupa las reseñas por producto padre. Las "
+"reseñas sincronizadas con WooCommerce siempre aparecen en el producto padre."
 
 #. common/templates/options.php:183
 #: common/templates/options.php:183

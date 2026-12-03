@@ -170,7 +170,7 @@ use Valued\WordPress\WooCommerce;
                             ); ?>
                             <p class="description">
                                 <?= esc_html(
-                                    __('Each ordered variation gets its own review request and its own reviews. Use this when variations are different products, such as flavours or brands. When this is off, a review counts for all variations of a product.', 'webwinkelkeur')
+                                    __('When enabled, each ordered variation gets its own review request and reviews in the dashboard. Use this when variations are different products, such as flavours or brands. When disabled, the dashboard groups reviews by parent product. Reviews synced to WooCommerce always appear on the parent product.', 'webwinkelkeur')
                                 ); ?>
                             </p>
                         </label>
