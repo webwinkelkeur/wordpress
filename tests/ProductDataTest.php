@@ -98,6 +98,45 @@ class ProductDataTest extends TestCase {
         $this->assertSame('8712345678906', $products[0]['gtin']);
     }
 
+    public function wpmlProductPairProvider(): array {
+        return [
+            'both translated' => [true, true],
+            'only parent translated' => [true, false],
+            'only variation translated' => [false, true],
+        ];
+    }
+
+    /** @dataProvider wpmlProductPairProvider */
+    public function test_wpml_keeps_the_parent_and_variation_paired(bool $translate_parent, bool $translate_variation): void {
+        $parent_id = self::createVariableProduct();
+        $variation_id = self::createVariation($parent_id, 'XL', 'SHIRT-XL');
+        $translated_parent_id = self::createVariableProduct();
+        $translated_variation_id = self::createVariation($translated_parent_id, 'XL', 'SHIRT-XL-FR');
+        $order = self::orderWith($variation_id);
+
+        $translations = [];
+        if ($translate_parent) {
+            $translations[$parent_id] = $translated_parent_id;
+        }
+        if ($translate_variation) {
+            $translations[$variation_id] = $translated_variation_id;
+        }
+        $translate = static function ($id, $type, $return_original_if_missing, $lang) use ($translations) {
+            return $lang === 'fr' ? ($translations[$id] ?? ($return_original_if_missing ? $id : null)) : $id;
+        };
+        add_filter('wpml_object_id', $translate, 10, 4);
+        try {
+            $products = self::productData($order, 'fr');
+        } finally {
+            remove_filter('wpml_object_id', $translate);
+        }
+
+        $use_translated_pair = $translate_parent && $translate_variation;
+        $this->assertCount(1, $products);
+        $this->assertSame($use_translated_pair ? $translated_parent_id : $parent_id, $products[0]['id']);
+        $this->assertSame($use_translated_pair ? $translated_variation_id : $variation_id, $products[0]['variant']['id']);
+    }
+
     private static function createVariableProduct(): int {
         $attribute = new WC_Product_Attribute();
         $attribute->set_name('Size');
@@ -129,8 +168,8 @@ class ProductDataTest extends TestCase {
         return self::callPrivate(self::plugin()->woocommerce, 'get_data', $order, []);
     }
 
-    private static function productData(array $order_arr): array {
-        return self::callPrivate(self::plugin()->woocommerce, 'get_product_data', $order_arr, null);
+    private static function productData(array $order_arr, ?string $lang = null): array {
+        return self::callPrivate(self::plugin()->woocommerce, 'get_product_data', $order_arr, $lang);
     }
 
     private static function gtinMetaKey(): string {

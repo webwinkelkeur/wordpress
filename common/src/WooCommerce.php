@@ -356,17 +356,24 @@ class WooCommerce {
                 $variation_id = null;
             }
             $product_id = $this->getOrderLanguageProductId($product_id, $lang);
+            $variation = null;
+            if ($variation_id) {
+                $order_variation_id = $this->getOrderLanguageProductId($variation_id, $lang);
+                $variation = $pf->get_product($order_variation_id);
+                if (!$variation || $variation->get_parent_id() !== (int) $product_id) {
+                    // WPML can fall back for just one ID. Use the original pair instead.
+                    $product_id = $line_item['product_id'];
+                    $variation = $pf->get_product($variation_id);
+                }
+            }
             $product = $pf->get_product($product_id);
             if (!$product) {
                 continue;
             }
             $product_data = $this->getProductFields($product_id, $product, (bool) $variation_id);
             $product_data['reviews_allowed'] = $product->get_reviews_allowed();
-            if ($variation_id) {
-                $variation_id = $this->getOrderLanguageProductId($variation_id, $lang);
-                if ($variation = $pf->get_product($variation_id)) {
-                    $product_data['variant'] = $this->getProductFields($variation_id, $variation);
-                }
+            if ($variation && $variation->get_parent_id() === $product->get_id()) {
+                $product_data['variant'] = $this->getProductFields($variation->get_id(), $variation);
             }
             $products[] = $product_data;
         }
