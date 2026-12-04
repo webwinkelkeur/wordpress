@@ -1,3 +1,7 @@
+= Unreleased =
+* Group WooCommerce product review invitations by parent product, so customers are asked for one review when they buy multiple variations of the same product. The dashboard still receives each purchased variation's product identifiers, including its GTIN when available.
+* Add a **Treat each variation as a separate product** setting for shops that want separate review requests and dashboard reviews for each variation.
+
 = 3.46 - 2026-11-26 =
 * Bump **Tested up to** to WordPress 7.2.
 * Fix updated product reviews containing emoji (or other 4-byte characters) failing to sync on WordPress 7.2 on sites whose comments table still uses the `utf8` character set.

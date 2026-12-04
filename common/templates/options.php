@@ -164,6 +164,19 @@ use Valued\WordPress\WooCommerce;
                     </fieldset>
                     <fieldset>
                         <label>
+                            <input type="checkbox" name="<?= $plugin->getOptionName('separate_variations'); ?>" value="1" <?= $config['separate_variations'] ? 'checked' : ''; ?> />
+                            <?= esc_html(
+                                __('Treat each variation as a separate product', 'webwinkelkeur')
+                            ); ?>
+                            <p class="description">
+                                <?= esc_html(
+                                    __('When enabled, each ordered variation gets its own review request and reviews in the dashboard. Use this when variations are different products, such as flavours or brands. When disabled, the dashboard groups reviews by parent product. Reviews synced to WooCommerce always appear on the parent product.', 'webwinkelkeur')
+                                ); ?>
+                            </p>
+                        </label>
+                    </fieldset>
+                    <fieldset>
+                        <label>
                             <button class="button webwinkelkeur-sync-btn" type="button"
                                     <?= !$config['product_reviews'] ? 'disabled' : ''; ?>
                             >
