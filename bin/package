@@ -14,8 +14,14 @@ tmp="$(mktemp -d)"
 cleanup() { rm -rf "$tmp"; }
 trap cleanup EXIT
 
-version="$(git describe --tags --match='v*')"
-version="${version#v}"
+if [[ $# -gt 1 || ($# -eq 1 && ! $1 =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$) ]]; then
+    echo "Usage: $0 [MAJOR.MINOR]" >&2
+    exit 1
+fi
+version=${1:-$(git describe --tags --match='v*')}
+version=${version#v}
+# Keep generated catalogs identical when rebuilding the same commit.
+catalog_date=$(date -u -d "@$(git show -s --format=%ct HEAD)" '+%Y-%m-%d %H:%M%z')
 
 git archive HEAD | tar xf - -C "$tmp"
 
@@ -29,8 +35,8 @@ make >&2
 for project_yml in */project.yml; do
     project="$(dirname "$project_yml")"
     file="wordpress-$project-$version.zip"
+    ./bin/gen_readme "$project" > "$project/readme.txt"
     rm -f "$project/project.yml"
-    "$root/bin/gen_readme" "$project" > "$project/readme.txt"
 
     rm -f "$project/common"
     cp -R common "$project/common"
@@ -39,7 +45,8 @@ for project_yml in */project.yml; do
     xargs -0 perl -p -i -e "s/(?<=,)(\\s*)'webwinkelkeur'(?=\\s*\\))/\$1'$project'/g"
 
     rm -f "$project"/common/languages/*
-    "$root/bin/update_pot" "$project" "$version"
+    ./bin/update_pot "$project" "$version"
+    sed -i -E "s/^(\"POT-Creation-Date: )[^\\\\]*/\1$catalog_date/" "$project/common/languages/$project.pot"
 
     for po in common/languages/webwinkelkeur-*.po; do
         locale="$(basename "$po" .po)"

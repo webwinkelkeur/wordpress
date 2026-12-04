@@ -44,12 +44,19 @@ GitHub Actions runs the tests on every push to master and on pull requests
 
 # Release
 
-Decide on a new version number and add it to the top of `changelog.md`.
+Replace the `Unreleased` heading at the top of `changelog.md` with the
+release version and date, e.g. `= 3.47 - YYYY-MM-DD =`. Merge that change to
+`master`, then tag the release commit and push the tag to GitHub:
 
-Commit the changelog, and tag the commit with the version number.
+    git tag v3.47 <release-commit>
+    git push origin refs/tags/v3.47
 
-    git tag 3.12345
+The release workflow verifies the tag and changelog, runs the test matrix, and
+publishes both plugin ZIPs to WordPress.org SVN. It runs only for `v*` tag
+pushes, not for changes to `master`. The `wordpress-org` GitHub environment
+must allow release tags and contain `SVN_USERNAME` and `SVN_PASSWORD`.
 
-Release the new version:
-
-    ./bin/publish
+Each plugin's SVN trunk and version tag are committed together. If only one
+plugin publishes successfully, rerun the deploy job for the same Git tag. It
+skips matching releases and refuses to overwrite a different release or
+publish over a newer version. Use the existing ZIP artifacts when retrying.

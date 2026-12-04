@@ -1,75 +1,97 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 
-if [[ $# -eq 0 ]]; then
-    only_project=
-elif [[ $# -eq 1 ]]; then
-    only_project="$1"
-    if [[ ! $only_project =~ ^[a-z]+$ ]] || [[ ! -f $only_project/project.yml ]]; then
-        echo "No such project: $only_project" >&2
-        exit 1
-    fi
+version=${1:-}
+if [[ $# != 1 || ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+    echo "Usage: $0 MAJOR.MINOR (ZIPs must already be in dist/)" >&2
+    exit 1
+fi
+
+repo_root=https://plugins.svn.wordpress.org
+# Only allow local repositories as an override for offline tests.
+if [[ -n ${WORDPRESS_SVN_TEST_ROOT:-} ]]; then
+    [[ $WORDPRESS_SVN_TEST_ROOT == file:///* ]] || exit 1
+    repo_root=$WORDPRESS_SVN_TEST_ROOT
 else
-    echo "Usage: $0 [project]" >&2
-    exit 1
+    : "${SVN_USERNAME:?Missing SVN_USERNAME}" "${SVN_PASSWORD:?Missing SVN_PASSWORD}"
 fi
 
-if ! version="$(git describe --tags --exact-match --match 'v*')"; then
-    echo "No tag points at the current HEAD!" >&2
+svn_cmd() {
+    svn --non-interactive --no-auth-cache "$@"
+}
+
+svn_commit() {
+    if [[ $repo_root == file:///* ]]; then
+        svn_cmd commit "$@"
+    else
+        svn_cmd commit "$@" --username "$SVN_USERNAME" --password-from-stdin <<< "$SVN_PASSWORD"
+    fi
+}
+
+plugin_version() {
+    sed -nE 's/^[[:space:]/*#]*Version:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' "$1"
+}
+
+fail() {
+    echo "$project: $*" >&2
     exit 1
-fi
-version="${version#v}"
+}
 
-root="$PWD"
+projects=(webwinkelkeur trustprofile)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
-tmp="$(mktemp -d)"
-cleanup() { rm -rf "$tmp"; }
-trap cleanup EXIT
+# Stage and preflight both plugins before committing either one.
+for project in "${projects[@]}"; do
+    payload="$tmp/package-$project"
+    mkdir "$payload"
+    bsdtar -xf "dist/wordpress-$project-$version.zip" -C "$payload" --strip-components 1 "$project"
+    [[ $(plugin_version "$payload/$project.php") == "$version" ]] || fail 'incorrect package version'
 
-git push git@github.com:webwinkelkeur/wordpress HEAD --tags
+    repo="$repo_root/$project"
+    wc="$tmp/$project"
+    svn_cmd checkout --quiet --depth immediates "$repo" "$wc"
+    revision=$(svn_cmd info --show-item revision "$wc")
+    svn_cmd update --quiet -r "$revision" --set-depth infinity "$wc/trunk"
 
-./bin/package
+    live=$(plugin_version "$wc/trunk/$project.php")
+    [[ $live =~ ^[0-9]+(\.[0-9]+)+$ ]] || fail "cannot determine live version: $live"
+    if [[ $live != "$version" && $(printf '%s\n' "$live" "$version" | sort -V | tail -n 1) != "$version" ]]; then
+        fail "refusing to downgrade $live to $version"
+    fi
+    if [[ $live == "$version" ]]; then
+        diff -qr "$payload" "$wc/trunk" || fail "live $version differs from the package"
+    fi
 
-for project_yml in */project.yml; do
-    cd "$root"
-
-    project="$(dirname "$project_yml")"
-
-    if [[ ! -z $only_project ]] && [[ $only_project != $project ]]; then
+    tags=$(svn_cmd list -r "$revision" "$repo/tags")
+    if grep -Fxq "$version/" <<< "$tags"; then
+        svn_cmd export --quiet -r "$revision" "$repo/tags/$version" "$tmp/tag-$project"
+        diff -qr "$payload" "$tmp/tag-$project" || fail "SVN tag $version differs from the package"
+        [[ $live == "$version" ]] || fail "SVN tag $version exists but trunk is at $live"
         continue
     fi
 
-    repo="https://plugins.svn.wordpress.org/$project"
-    svn="$root/svn/$project"
-
-    if [[ ! -d $svn/.svn ]]; then
-        mkdir -p "$svn"
-        svn co "$repo" "$svn"
+    if [[ $live != "$version" ]]; then
+        rsync -r --checksum --delete "$payload/" "$wc/trunk/"
+        svn_cmd status "$wc/trunk" > "$tmp/status"
+        while IFS= read -r line; do
+            if [[ $line == '!       '* ]]; then
+                svn_cmd rm --quiet --force "${line:8}"
+            fi
+        done < "$tmp/status"
+        svn_cmd add --quiet --force --no-ignore "$wc/trunk"
     fi
+    # A WC-to-WC copy includes the staged edits. Commit trunk and tag together.
+    svn_cmd copy --quiet "$wc/trunk" "$wc/tags/$version"
+done
 
-    cd "$svn"
-
-    if [[ ! -z $(svn status) ]]; then
-        echo "Error: svn status isn't empty after checkout:" >&2
-        svn status >&2
-        exit 1
+for project in "${projects[@]}"; do
+    wc="$tmp/$project"
+    if [[ -d "$wc/tags/$version" ]]; then
+        svn_commit "$wc/trunk" "$wc/tags/$version" -m "Release $version"
+    else
+        echo "$project: $version is already published"
     fi
-
-    rm -rf "trunk"
-    mkdir "trunk"
-
-    bsdtar xf "$root/dist/wordpress-$project-${version}.zip" -C trunk --strip-components 1 "$project"
-
-    svn status | awk '/^!/ {print $2}' | xargs -r svn rm --force -q
-    svn add --force trunk
-
-    if [[ -z "$(svn status | wc -l)" ]]; then
-        echo "$project: Nothing changed" >&2
-        continue
-    fi
-
-    svn ci -m 'Update plugin'
-    svn copy "$repo/trunk" "$repo/tags/${version}" -m "Tag ${version} release"
 done

@@ -1,0 +1,73 @@
+name: Publish WordPress plugins
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag and changelog
+        id: version
+        run: |
+          version=$(bin/release-version "$GITHUB_REF_NAME")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext zip unzip
+      - name: Package both plugins
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          bin/package "$VERSION"
+          for plugin in webwinkelkeur trustprofile; do
+            unzip -p "dist/wordpress-$plugin-$VERSION.zip" "$plugin/$plugin.php" > "$RUNNER_TEMP/$plugin.php"
+            grep -Fx "Version: $VERSION" "$RUNNER_TEMP/$plugin.php"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wordpress-plugins
+          path: dist/*.zip
+          if-no-files-found: error
+
+  tests:
+    needs: build
+    uses: ./.github/workflows/tests.yml
+
+  deploy:
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    environment: wordpress-org
+    concurrency:
+      group: wordpress-org-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: wordpress-plugins
+          path: dist
+      - name: Install deployment tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y subversion libarchive-tools rsync
+      - name: Publish to WordPress.org
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: bin/publish "$VERSION"
