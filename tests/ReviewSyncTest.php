@@ -49,6 +49,17 @@ class ReviewSyncTest extends TestCase {
         $this->assertSame('Same \\ text 😻', $this->syncedReview(1)->comment_content);
     }
 
+    public function test_product_rating_is_updated(): void {
+        $product_id = self::createProduct();
+        self::syncReview(1, $product_id, 'Jan', 'Good');
+        self::syncReview(2, $product_id, 'Kim', 'Also good');
+
+        $product = wc_get_product($product_id);
+        $this->assertSame(2, $product->get_review_count());
+        $this->assertSame([5 => 2], $product->get_rating_counts());
+        $this->assertEquals(5, $product->get_average_rating());
+    }
+
     public function test_deleted_review_is_removed(): void {
         $product_id = self::createProduct();
         self::syncReview(1, $product_id, 'Jan', 'To be deleted');

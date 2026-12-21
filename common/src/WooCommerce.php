@@ -9,7 +9,6 @@ use WC_Order;
 use WC_Product;
 use WC_Product_Factory;
 use WP_Comment_Query;
-use WC_Comments;
 
 class WooCommerce {
     const DEFAULT_ORDER_STATUS = ['wc-completed'];
@@ -536,7 +535,11 @@ class WooCommerce {
             if (!$this->writeComment('wp_insert_comment', $comment_data)) {
                 $this->failedInsertError($comment_data['comment_post_ID']);
             }
-            WC_Comments::clear_transients($comment_data['comment_post_ID']);
+            // wp_insert_comment() updates the comment count before it stores
+            // the rating, so update it again to have WooCommerce recalculate
+            // the product's rating. This replaces WC_Comments::clear_transients(),
+            // which is deprecated since WooCommerce 11.4.
+            wp_update_comment_count_now($comment_data['comment_post_ID']);
         }
     }
 
