@@ -43,11 +43,16 @@ trait Helpers {
         int $product_id,
         string $name,
         string $content,
-        bool $deleted = false
+        bool $deleted = false,
+        ?string $email = null,
+        ?string $order_number = null
     ): SimpleXMLElement {
         $x = new SimpleXMLElement('<review/>');
         $x->review_id = $review_id;
-        $x->email = "reviewer{$review_id}@example.com";
+        $x->email = $email ?? "reviewer{$review_id}@example.com";
+        if ($order_number !== null) {
+            $x->order_number = $order_number;
+        }
         $x->deleted = (int) $deleted;
         $x->valid = 1;
         $x->review_timestamp = '2026-11-01T12:00:00+01:00';
@@ -64,12 +69,14 @@ trait Helpers {
         int $product_id,
         string $name,
         string $content,
-        bool $deleted = false
+        bool $deleted = false,
+        ?string $email = null,
+        ?string $order_number = null
     ): void {
         self::callPrivate(
             self::plugin()->woocommerce,
             'doProcessReview',
-            self::reviewXml($review_id, $product_id, $name, $content, $deleted),
+            self::reviewXml($review_id, $product_id, $name, $content, $deleted, $email, $order_number),
         );
     }
 
