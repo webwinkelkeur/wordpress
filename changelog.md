@@ -1,3 +1,9 @@
+= 3.48 - 2026-12-21 =
+* Product review sync: take the reviewer's email address and customer account from the WooCommerce order the review was written for. This also works when the shop uses a sequential order number plugin that supports WooCommerce order tracking, such as Sequential Order Numbers, Custom Order Numbers or Booster.
+* Fix product reviews whose email address changed or is missing from the review feed being imported again as a new review, instead of updating or removing the review that was imported before.
+* Fix a deprecation notice on WooCommerce 11.4 after importing product reviews.
+* Fix emoji in updated product reviews being stored differently from new reviews on WordPress 7.2, on sites whose comments table still uses the `utf8` character set.
+
 = 3.47 - 2026-12-04 =
 * Group WooCommerce product review invitations by parent product, so customers are asked for one review when they buy multiple variations of the same product. The dashboard still receives each purchased variation's product identifiers, including its GTIN when available.
 * Add a **Treat each variation as a separate product** setting for shops that want separate review requests and dashboard reviews for each variation.
