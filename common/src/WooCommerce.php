@@ -672,7 +672,10 @@ class WooCommerce {
                 | ((ord($b[1]) & 0x3F) << 12)
                 | ((ord($b[2]) & 0x3F) << 6)
                 | (ord($b[3]) & 0x3F);
-            return sprintf('&#x%x;', $code_point);
+            // Uppercase hex digits, the form KSES normalizes character
+            // references to since WordPress 7.2, so updated reviews (which go
+            // through KSES) are stored the same as inserted ones.
+            return sprintf('&#x%X;', $code_point);
         }, $value);
         return $encoded ?? $value;
     }
