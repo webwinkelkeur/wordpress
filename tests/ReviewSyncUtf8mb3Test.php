@@ -28,15 +28,15 @@ class ReviewSyncUtf8mb3Test extends TestCase {
     public function test_insert_encodes_4_byte_characters(): void {
         self::syncReview(1, self::createProduct(), 'Kim 🌸', 'Prachtig 😻 𝓐 𠀀 één \\o/');
         $comment = $this->syncedReview(1);
-        $this->assertSame('Kim &#x1f338;', $comment->comment_author);
-        $this->assertSame('Prachtig &#x1f63b; &#x1d4d0; &#x20000; één \\o/', $comment->comment_content);
+        $this->assertSame('Kim &#x1F338;', $comment->comment_author);
+        $this->assertSame('Prachtig &#x1F63B; &#x1D4D0; &#x20000; één \\o/', $comment->comment_content);
     }
 
     public function test_update_encodes_4_byte_characters(): void {
         $product_id = self::createProduct();
         self::syncReview(1, $product_id, 'Jan', 'Goed');
         self::syncReview(1, $product_id, 'Jan', 'Goed 👍🏽 \\o/');
-        $this->assertSame('Goed &#x1f44d;&#x1f3fd; \\o/', $this->syncedReview(1)->comment_content);
+        $this->assertSame('Goed &#x1F44D;&#x1F3FD; \\o/', $this->syncedReview(1)->comment_content);
     }
 
     public function test_text_without_4_byte_characters_is_not_encoded(): void {
