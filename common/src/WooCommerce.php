@@ -19,6 +19,9 @@ class WooCommerce {
 
     private $plugin;
 
+    /** @var array<string, WC_Order|null> Orders found by order number during this request. */
+    private $orders_by_number = [];
+
     public function __construct(BasePlugin $plugin) {
         $this->plugin = $plugin;
         add_action('woocommerce_order_status_changed', [$this, 'orderStatusChanged'], 10, 3);
@@ -228,6 +231,11 @@ class WooCommerce {
             );
             return;
         }
+
+        // Remember the order number we sent, so that the review sync can
+        // find this order again, even if the shop changes its order numbers.
+        $order->update_meta_data($this->getOrderNumberMetaKey(), $order_number);
+        $order->save_meta_data();
 
         $this->insert_comment(
             $order_id,
@@ -450,7 +458,7 @@ class WooCommerce {
         } else {
             $last_synced = $this->plugin->getOption('last_synced') ?: null;
         }
-        $reviews = $api->getReviews($last_synced);
+        $reviews = $api->getReviews($last_synced, $this->plugin->getVersion());
         if (!$reviews->count()) {
             throw new \RuntimeException(sprintf(
                 "No reviews to sync since %s",
@@ -516,7 +524,6 @@ class WooCommerce {
         $comment_data = $this->getCommentData($review);
         $comment_id = $this->getExistingComment(
             $comment_data['comment_post_ID'],
-            $comment_data['comment_author_email'],
             (int) $review->review_id,
         );
 
@@ -528,6 +535,10 @@ class WooCommerce {
             }
         } elseif ($comment_id) {
             $comment_data['comment_ID'] = $comment_id;
+            if ($comment_data['comment_author_email'] === '') {
+                // Keep the email and customer of a review synced before.
+                unset($comment_data['comment_author_email'], $comment_data['user_id']);
+            }
             if ($this->writeComment('wp_update_comment', $comment_data) === false) {
                 throw new RuntimeException("Could not update review: {$comment_id}");
             }
@@ -543,7 +554,7 @@ class WooCommerce {
         }
     }
 
-    private function getExistingComment(int $post_id, string $author_email, int $review_id) {
+    private function getExistingComment(int $post_id, int $review_id) {
         global $wpdb;
 
         $query = "
@@ -553,8 +564,7 @@ class WooCommerce {
             ON comment.comment_ID = meta.comment_id
             WHERE meta.meta_key = %s
             AND meta.meta_value = %s
-            AND comment.comment_post_ID = %d    
-            AND comment.comment_author_email = %s
+            AND comment.comment_post_ID = %d
             LIMIT 1;
         ";
 
@@ -562,7 +572,6 @@ class WooCommerce {
             $this->getReviewIdMetaKey(),
             $review_id,
             $post_id,
-            $author_email,
         ]));
     }
 
@@ -578,7 +587,17 @@ class WooCommerce {
             $product_id = $product->get_parent_id();
         }
 
-        $author_email = sanitize_text_field((string) $review->email);
+        $order = $this->findOrderByNumber((string) $review->order_number);
+        if ($order) {
+            $author_email = $order->get_billing_email();
+            $user_id = $order->get_customer_id();
+        } else {
+            $author_email = sanitize_text_field((string) $review->email);
+            $user_id = 0;
+        }
+        if (!$user_id && $author_email !== '') {
+            $user_id = get_user_by('email', $author_email)->ID ?? 0;
+        }
         return [
             'comment_post_ID' => $product_id,
             'comment_author' => sanitize_text_field((string) $review->reviewer->name),
@@ -590,7 +609,7 @@ class WooCommerce {
                 'rating' => (int) $review->ratings->overall,
             ],
             'comment_parent' => 0,
-            'user_id' => get_user_by('email', $author_email)->ID ?? 0,
+            'user_id' => $user_id,
             'comment_date' => date('Y-m-d H:i:s', strtotime((string) $review->review_timestamp)),
             'comment_approved' => (int) $review->valid,
         ];
@@ -673,6 +692,67 @@ class WooCommerce {
 
     private function getReviewIdMetaKey(): string {
         return "_{$this->plugin->getOptionName('review_id')}";
+    }
+
+    private function getOrderNumberMetaKey(): string {
+        return "_{$this->plugin->getOptionName('order_number')}";
+    }
+
+    /**
+     * Find the order with the given order number, as sent in the invitation.
+     *
+     * Order numbers can differ from order IDs, e.g. when a plugin numbers
+     * orders sequentially. We look for the order number we stored when
+     * sending the invitation, and otherwise use the filter that WooCommerce's
+     * order tracking uses to find an order by its number. The popular
+     * order number plugins hook into that filter.
+     */
+    private function findOrderByNumber(string $order_number): ?WC_Order {
+        $order_number = trim($order_number);
+        if ($order_number === '') {
+            return null;
+        }
+        if (!array_key_exists($order_number, $this->orders_by_number)) {
+            $this->orders_by_number[$order_number] = $this->doFindOrderByNumber($order_number);
+        }
+        return $this->orders_by_number[$order_number];
+    }
+
+    private function doFindOrderByNumber(string $order_number): ?WC_Order {
+        $order_ids = wc_get_orders([
+            'type' => 'shop_order',
+            'status' => 'any',
+            'limit' => 1,
+            'return' => 'ids',
+            // meta_key and meta_value work with both order storage backends.
+            'meta_key' => $this->getOrderNumberMetaKey(),
+            'meta_value' => $order_number,
+        ]);
+        if ($order_ids && ($order = wc_get_order($order_ids[0])) instanceof WC_Order) {
+            return $order;
+        }
+
+        // Check that the order we find has this number: the default
+        // filter just strips non-digits, and an order ID can be another
+        // order's number.
+        $candidates = [
+            apply_filters('woocommerce_shortcode_order_tracking_order_id', $order_number),
+            $order_number,
+        ];
+        foreach ($candidates as $order_id) {
+            if (!is_numeric($order_id) || (int) $order_id <= 0) {
+                continue;
+            }
+            $order = wc_get_order((int) $order_id);
+            if (
+                $order instanceof WC_Order
+                && $order->get_type() === 'shop_order'
+                && (string) $order->get_order_number() === $order_number
+            ) {
+                return $order;
+            }
+        }
+        return null;
     }
 
     private function getGtinMetaKey(): string {

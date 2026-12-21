@@ -21,12 +21,13 @@ class API {
         $this->api_key = (string) $api_key;
     }
 
-    public function getReviews(?string $last_synced = null): \SimpleXMLElement {
+    public function getReviews(?string $last_synced = null, ?string $plugin_version = null): \SimpleXMLElement {
         $params = [
             'id' => $this->shop_id,
             'code' => $this->api_key,
             'detailed' => true,
             'last_synced' => $last_synced,
+            'plugin_version' => $plugin_version,
         ];
         $url = $this->buildURL('https://' . $this->api_domain . '/api/1.0/product_reviews.xml', $params);
         $response = Requests::get($url);

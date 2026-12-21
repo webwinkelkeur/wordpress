@@ -212,7 +212,7 @@ abstract class BasePlugin {
         );
     }
 
-    private function getVersion(): string {
+    public function getVersion(): string {
         return '$VERSION$';
     }
 
