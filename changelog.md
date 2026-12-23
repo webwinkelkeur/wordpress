@@ -1,3 +1,7 @@
+= 3.49 - 2026-12-23 =
+* Product review sync: when a review's email address or customer account changes, have WooCommerce check again whether the reviewer is a verified owner.
+* After updating from a version before 3.48, run a full review sync once if there are product reviews without the customer's real email address. This adds the email address and customer account from the order.
+
 = 3.48 - 2026-12-21 =
 * Product review sync: take the reviewer's email address and customer account from the WooCommerce order the review was written for. This also works when the shop uses a sequential order number plugin that supports WooCommerce order tracking, such as Sequential Order Numbers, Custom Order Numbers or Booster.
 * Fix product reviews whose email address changed or is missing from the review feed being imported again as a new review, instead of updating or removing the review that was imported before.
