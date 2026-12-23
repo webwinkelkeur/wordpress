@@ -19,6 +19,12 @@ class WooCommerce {
 
     private $plugin;
 
+    /**
+     * Versions before 3.48 use the reviewer's email address to recognize synced
+     * reviews. The dashboard doesn't give them the real address, but this one.
+     */
+    const PLACEHOLDER_EMAIL_PATTERN = '/^review-\d+@reviews\.invalid$/';
+
     /** @var array<string, WC_Order|null> Orders found by order number during this request. */
     private $orders_by_number = [];
 
@@ -437,7 +443,7 @@ class WooCommerce {
 
     public function syncReviews() {
         try {
-            $this->doSyncReviews();
+            $this->doSyncReviews($this->needsPlaceholderEmailSync());
         } catch (\Exception $e) {
         }
     }
@@ -465,6 +471,12 @@ class WooCommerce {
                 $last_synced ?: "forever",
             ));
         }
+        if ($sync_all) {
+            // Before processing the reviews, so we don't start over on every
+            // cron run if this takes too long. The feed starts with the most
+            // recent reviews, so those with a placeholder address go first.
+            update_option($this->plugin->getOptionName('placeholder_emails_synced'), true);
+        }
         $successes = 0;
         $errors = [];
         foreach ($reviews as $review) {
@@ -483,6 +495,39 @@ class WooCommerce {
             'successes' => $successes,
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * After an update from a version before 3.48, a single full sync replaces
+     * placeholder email addresses with the ones from the orders.
+     */
+    private function needsPlaceholderEmailSync(): bool {
+        if ($this->plugin->getOption('placeholder_emails_synced')) {
+            return false;
+        }
+        if (!$this->plugin->getOption('product_reviews_multisite') || !is_multisite()) {
+            return $this->hasPlaceholderEmails();
+        }
+        foreach (get_sites() as $site) {
+            switch_to_blog($site->blog_id);
+            $found = $this->hasPlaceholderEmails();
+            restore_current_blog();
+            if ($found) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function hasPlaceholderEmails(): bool {
+        global $wpdb;
+
+        return (bool) $wpdb->get_var("
+            SELECT 1
+            FROM {$wpdb->comments}
+            WHERE comment_author_email LIKE 'review-%@reviews.invalid'
+            LIMIT 1
+        ");
     }
 
     private function processReview(\SimpleXMLElement $review) {
@@ -535,12 +580,24 @@ class WooCommerce {
             }
         } elseif ($comment_id) {
             $comment_data['comment_ID'] = $comment_id;
-            if ($comment_data['comment_author_email'] === '') {
+            $old_comment = get_comment($comment_id);
+            if (
+                $comment_data['comment_author_email'] === ''
+                && !preg_match(self::PLACEHOLDER_EMAIL_PATTERN, $old_comment->comment_author_email)
+            ) {
                 // Keep the email and customer of a review synced before.
                 unset($comment_data['comment_author_email'], $comment_data['user_id']);
             }
             if ($this->writeComment('wp_update_comment', $comment_data) === false) {
                 throw new RuntimeException("Could not update review: {$comment_id}");
+            }
+            $new_comment = get_comment($comment_id);
+            if (
+                $new_comment->comment_author_email !== $old_comment->comment_author_email
+                || (int) $new_comment->user_id !== (int) $old_comment->user_id
+            ) {
+                // Have WooCommerce check again if the reviewer bought the product.
+                delete_comment_meta($comment_id, 'verified');
             }
         } else {
             if (!$this->writeComment('wp_insert_comment', $comment_data)) {
